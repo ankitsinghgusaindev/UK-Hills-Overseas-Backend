@@ -1,5 +1,13 @@
+
 import bcrypt from "bcryptjs";
 import prisma from "../lib/prisma";
+
+export class InvalidCredentialsError extends Error {
+  constructor() {
+    super("Invalid email or password");
+    this.name = "InvalidCredentialsError";
+  }
+}
 
 export const registerUser = async ({
   name,
@@ -10,9 +18,14 @@ export const registerUser = async ({
   email: string;
   password: string;
 }) => {
+  // Normalize user input
+  const normalizedName = name.trim();
+  const normalizedEmail = email.trim().toLowerCase();
+
+  // Check for existing user
   const existingUser = await prisma.user.findUnique({
     where: {
-      email,
+      email: normalizedEmail,
     },
   });
 
@@ -20,12 +33,14 @@ export const registerUser = async ({
     throw new Error("User with this email already exists");
   }
 
+  // Hash password
   const passwordHash = await bcrypt.hash(password, 12);
 
+  // Create user
   const user = await prisma.user.create({
     data: {
-      name,
-      email,
+      name: normalizedName,
+      email: normalizedEmail,
       passwordHash,
     },
   });
@@ -45,14 +60,17 @@ export const loginUser = async ({
   email: string;
   password: string;
 }) => {
+  // Normalize email
+  const normalizedEmail = email.trim().toLowerCase();
+
   const user = await prisma.user.findUnique({
     where: {
-      email,
+      email: normalizedEmail,
     },
   });
 
   if (!user) {
-    throw new Error("Invalid email or password");
+    throw new InvalidCredentialsError();
   }
 
   const isPasswordValid = await bcrypt.compare(
@@ -61,7 +79,7 @@ export const loginUser = async ({
   );
 
   if (!isPasswordValid) {
-    throw new Error("Invalid email or password");
+    throw new InvalidCredentialsError();
   }
 
   return {
@@ -128,4 +146,16 @@ export const logoutUser = async (sessionId: string) => {
       id: sessionId,
     },
   });
+};
+
+export const cleanupExpiredSessions = async () => {
+  const result = await prisma.session.deleteMany({
+    where: {
+      expiresAt: {
+        lt: new Date(),
+      },
+    },
+  });
+
+  return result.count;
 };

@@ -1,20 +1,27 @@
+
 import "dotenv/config";
 
 import { PrismaClient } from "../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { env } from "./env";
 
-const connectionString = process.env.DATABASE_URL;
+// Create a reference to the global object
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
 
-if (!connectionString) {
-  throw new Error("DATABASE_URL is missing from the .env file");
+// Reuse an existing instance or create a new one
+const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: env.DATABASE_URL,
+    }),
+  });
+
+// Cache the instance during development
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
 }
-
-const adapter = new PrismaPg({
-  connectionString,
-});
-
-const prisma = new PrismaClient({
-  adapter,
-});
 
 export default prisma;
