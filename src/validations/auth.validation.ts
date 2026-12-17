@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const registerSchema = z.object({
@@ -6,6 +7,7 @@ export const registerSchema = z.object({
   email: z
     .string()
     .trim()
+    .toLowerCase()
     .email("Invalid email address"),
 
   password: z
@@ -17,6 +19,7 @@ export const loginSchema = z.object({
   email: z
     .string()
     .trim()
+    .toLowerCase()
     .email("Invalid email address"),
 
   password: z

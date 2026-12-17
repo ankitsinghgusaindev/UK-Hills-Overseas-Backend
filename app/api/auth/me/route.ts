@@ -25,6 +25,8 @@ export async function GET(request: Request) {
     const user = await getCurrentUser(sessionId);
 
     if (!user) {
+      cookieStore.delete(cookieName);
+
       return errorResponse("Session expired or invalid", 401);
     }
 
@@ -34,19 +36,13 @@ export async function GET(request: Request) {
       return errorResponse("Unauthorized", 403);
     }
 
-    return successResponse(
-      user,
-      "Current user fetched successfully",
-      200
-    );
+    return successResponse(user, "Current user fetched successfully", 200);
   } catch (error) {
     console.error("Fetching current user failed:", error);
 
     return errorResponse(
-      error instanceof Error
-        ? error.message
-        : "Failed to fetch current user",
-      500
+      "Failed to fetch current user. Please try again later.",
+      500,
     );
   }
 }

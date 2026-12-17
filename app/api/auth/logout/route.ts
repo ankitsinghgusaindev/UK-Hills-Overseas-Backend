@@ -27,11 +27,11 @@ export async function POST(request: Request) {
 
     return successResponse(null, "Logout successful", 200);
   } catch (error) {
-    console.error("Logout failed:", error);
+  console.error("Logout failed:", error);
 
-    return errorResponse(
-      error instanceof Error ? error.message : "Logout failed",
-      500
-    );
-  }
+  return errorResponse(
+    "Logout failed. Please try again later.",
+    500
+  );
+}
 }
